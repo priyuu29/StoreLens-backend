@@ -2,16 +2,14 @@
 """
 StoreLens - Unified Launcher
 ===================================================
-Starts all three services with a single command:
+Starts backend services with a single command:
   1. FastAPI REST API Server     (port 8000)
-  2. Detection Stream Server     (port 8500)
-  3. React Dashboard Dev Server  (port 3000)
+  2. Detection Stream Server     (port 8001)
 
 Usage:
     python launch.py              # Start all services
     python launch.py --api        # Start API only
     python launch.py --stream     # Start stream server only
-    python launch.py --dashboard  # Start dashboard only
 
 Press Ctrl+C to gracefully stop all services.
 """
@@ -31,7 +29,6 @@ if sys.platform == "win32":
 # --- Configuration ---
 
 ROOT_DIR = Path(__file__).resolve().parent
-DASHBOARD_DIR = ROOT_DIR / "dashboard"
 
 SERVICES = {
     "api": {
@@ -48,18 +45,7 @@ SERVICES = {
         "url": "http://127.0.0.1:8001",
         "color": "\033[93m",  # Yellow
     },
-    "dashboard": {
-        "name": "Dashboard",
-        "cmd": ["npm", "run", "dev"],
-        "cwd": str(DASHBOARD_DIR),
-        "url": "http://127.0.0.1:3000",
-        "color": "\033[92m",  # Green
-    },
 }
-
-# On Windows, npm is actually npm.cmd
-if sys.platform == "win32":
-    SERVICES["dashboard"]["cmd"] = ["npm.cmd", "run", "dev"]
 
 # --- Colors ---
 
@@ -160,19 +146,16 @@ def main():
     )
     parser.add_argument("--api", action="store_true", help="Start only the API server")
     parser.add_argument("--stream", action="store_true", help="Start only the stream server")
-    parser.add_argument("--dashboard", action="store_true", help="Start only the dashboard")
     args = parser.parse_args()
 
     # If no flags, start everything
-    start_all = not (args.api or args.stream or args.dashboard)
+    start_all = not (args.api or args.stream)
     services_to_start = []
 
     if start_all or args.api:
         services_to_start.append("api")
     if start_all or args.stream:
         services_to_start.append("stream")
-    if start_all or args.dashboard:
-        services_to_start.append("dashboard")
 
     # Register signal handler for clean shutdown
     signal.signal(signal.SIGINT, signal_handler)
@@ -185,11 +168,6 @@ def main():
     print(f"    Python  : {sys.version.split()[0]}")
     print(f"    Platform: {sys.platform}")
     print(f"    Root Dir: {ROOT_DIR}")
-
-    if "dashboard" in services_to_start:
-        if not (DASHBOARD_DIR / "node_modules").exists():
-            print(f"\n  {YELLOW}[!] Dashboard node_modules not found.{RESET}")
-            print(f"  {YELLOW}    Run: cd dashboard && npm install{RESET}")
 
     env_file = ROOT_DIR / ".env"
     if not env_file.exists():
